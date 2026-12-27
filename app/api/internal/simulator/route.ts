@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { after } from "next/server";
 import { runSimulator } from "@/features/match/simulator";
 
 export const runtime = "nodejs";
@@ -15,9 +16,16 @@ export async function GET(request: Request) {
     !timingSafeEqual(actual, expected)
   )
     return Response.json({ error: "Unauthorized" }, { status: 401 });
-  await runSimulator();
+  // External schedulers time out quickly, so reply before the run starts.
+  after(async () => {
+    try {
+      await runSimulator();
+    } catch {
+      console.error("Simulator run failed");
+    }
+  });
   return Response.json(
-    { status: "ok" },
-    { headers: { "Cache-Control": "no-store" } },
+    { status: "started" },
+    { status: 202, headers: { "Cache-Control": "no-store" } },
   );
 }

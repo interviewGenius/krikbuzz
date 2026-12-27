@@ -9,6 +9,8 @@ import { publish } from "@/lib/redis";
 
 const id = "demo";
 const interval = 2000;
+// Short stalls are replayed. After a longer outage the match resumes from now.
+const maxBacklog = 60000;
 
 export async function tick() {
   const prisma = db();
@@ -27,6 +29,13 @@ export async function tick() {
   const due = match.epoch.getTime() + match.seq * interval;
   const delay = due - clock.now.getTime();
   if (delay > 0) return delay;
+  if (delay < -maxBacklog) {
+    await prisma.match.updateMany({
+      where: { id, seq: match.seq, epoch: match.epoch },
+      data: { epoch: new Date(clock.now.getTime() - match.seq * interval) },
+    });
+    return 0;
+  }
   const seq = match.seq + 1;
   const scheduledAt = new Date(due);
   const { event, next } = simulate(
@@ -36,7 +45,7 @@ export async function tick() {
   );
   await prisma.$transaction(async (tx) => {
     const claimed = await tx.match.updateMany({
-      where: { id, seq: match.seq },
+      where: { id, seq: match.seq, epoch: match.epoch },
       data: { seq, state: next },
     });
     if (!claimed.count) return;

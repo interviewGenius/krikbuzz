@@ -32,11 +32,11 @@ The simulator check races two runs. The WebSocket test uses a loopback transport
 
 ## Live operations
 
-Set production-only credentials and apply Prisma migrations before enabling traffic. Use Vercel Fluid compute and a plan with minute cron scheduling. The GET handler at `/api/internal/simulator` requires the CRON_SECRET bearer token. Each invocation works for 190 seconds within a 240-second budget. The first invocation creates demo. Keep the database and broker near the compute region. Separate preview and production data.
+Set production-only credentials and apply Prisma migrations before enabling traffic. Use Vercel Fluid compute and an external scheduler such as cron-job.org that sends a GET request every minute with the header `Authorization: Bearer <CRON_SECRET>`. Vercel Hobby cron runs only once a day. On Pro, a native `* * * * *` cron works too. The GET handler at `/api/internal/simulator` requires the CRON_SECRET bearer token. It replies 202 at once, then works in the background for 190 seconds within a 240-second budget. The first invocation creates demo. Keep the database and broker near the compute region. Separate preview and production data.
 
 The database clock determines two-second slots. Optimistic concurrency advances a sequence and appends the delivery in one transaction. Every row remains pending until published to Redis. Delivery is at least once and the hub discards duplicates, reconciles gaps and replays history through a fixed high-water mark. The demo sequence continues across innings and cycles. Use `/api/matches`, `/api/matches/demo/balls?since=0`, `/api/health` and `/ws?matchId=demo&since=0` to inspect the contract. For long-running installations start with a recent cursor.
 
-A delayed invocation can reconstruct missing slots. This does not guarantee timely updates during an outage. Before submission measure the largest gap between actual inserts with zero viewers, test 50 remote clients across multiple socket expirations, and verify delivery across distinct function instances. Configure alerts for gaps over three seconds, publication lag and provider quotas.
+A delayed invocation reconstructs up to a minute of missing slots. After a longer outage the match resumes from the current time. This does not guarantee timely updates during an outage. Before submission measure the largest gap between actual inserts with zero viewers, test 50 remote clients across multiple socket expirations, and verify delivery across distinct function instances. Configure alerts for gaps over three seconds, publication lag and provider quotas.
 
 ## Feature status and test access
 

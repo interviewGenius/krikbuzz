@@ -50,13 +50,10 @@ try {
       seq: number;
     }[];
   const cursor = (await matches()).find((m) => m.id === "demo")?.seq ?? 0;
-  const controller = new AbortController();
-  const running = fetch(base + "/api/internal/simulator", {
+  const started = await fetch(base + "/api/internal/simulator", {
     headers: { Authorization: "Bearer " + process.env.CRON_SECRET },
-    signal: controller.signal,
-  }).catch((err: Error) => {
-    if (err.name !== "AbortError") throw err;
   });
+  assert.equal(started.status, 202);
   await sleep(12000);
   const after = (await matches()).find((m) => m.id === "demo");
   assert.ok(after && after.seq >= cursor + 5);
@@ -66,7 +63,7 @@ try {
   assert.ok(balls.length >= after.seq - cursor);
   for (const [i, item] of balls.entries())
     assert.equal(deliverySchema.parse(item).seq, cursor + i + 1);
-  assert.ok((await (await fetch(base)).text()).includes("Delivery #"));
+  assert.ok((await (await fetch(base)).text()).includes("Latest deliveries"));
   const answer = await (
     await fetch(base + "/api/matches/demo/ask", {
       method: "POST",
@@ -87,8 +84,6 @@ try {
   assert.equal((await fetch(base + "/manifest.webmanifest")).status, 200);
   assert.equal((await fetch(base + "/sw.js")).status, 200);
   assert.equal((await fetch(base + "/icons/192")).status, 200);
-  controller.abort();
-  await running;
   process.stdout.write(
     "Production HTTP smoke passed, delivery count " + balls.length + "\n",
   );
