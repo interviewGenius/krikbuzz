@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-A Next.js cricket match centre built for India AI Open. The public demo is a five-over, two-innings simulation. The initial score is server-rendered. The browser resumes from the last applied sequence, using HTTP recovery if a socket cannot open. Local and preview environments use noindex. Set SITE_URL to the canonical origin for production.
+A Next.js cricket match centre built for India AI Open. The public demo is a five-over, two-innings simulation. The initial score is server-rendered. The browser resumes from the last applied sequence, using HTTP recovery if a socket cannot open. Local and preview environments use noindex. Set SITE_URL to the canonical origin for production
 
 ## Development
 
